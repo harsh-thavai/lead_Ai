@@ -1,0 +1,94 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  role      String   @default("user")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Relations
+  calls     Call[]
+  leads     Lead[]
+}
+
+model Call {
+  id             String   @id @default(cuid())
+  phone_number   String
+  status         String   @default("pending") // pending, ringing, in-progress, completed, failed
+  duration       Int?     // in seconds
+  recording_url  String?
+  transcript     String?
+  lead_id        String?
+  vapi_call_id   String?
+  user_id        String?
+  created_at     DateTime @default(now())
+  updated_at     DateTime @updatedAt
+  
+  // Relations
+  lead           Lead?    @relation(fields: [lead_id], references: [id])
+  user           User?    @relation(fields: [user_id], references: [id])
+  transcripts    CallTranscript[]
+  
+  @@map("calls")
+}
+
+model Lead {
+  id                 String   @id @default(cuid())
+  name               String
+  company            String?
+  email              String?
+  phone              String
+  status             String   @default("new") // new, contacted, qualified, converted, lost
+  qualification_score Int     @default(0) // 0-100
+  notes              String?
+  source             String?  @default("vapi") // vapi, manual, import
+  user_id            String?
+  created_at         DateTime @default(now())
+  updated_at         DateTime @updatedAt
+  
+  // Relations
+  user               User?    @relation(fields: [user_id], references: [id])
+  calls              Call[]
+  
+  @@map("leads")
+}
+
+model Agent {
+  id             String   @id @default(cuid())
+  name           String
+  vapi_assistant_id String
+  status         String   @default("active") // active, inactive, testing
+  configuration  Json?    // Voice settings, prompt template, etc.
+  created_at     DateTime @default(now())
+  updated_at     DateTime @updatedAt
+  
+  @@map("agents")
+}
+
+model CallTranscript {
+  id         String   @id @default(cuid())
+  call_id    String
+  content    String
+  timestamp  DateTime @default(now())
+  created_at DateTime @default(now())
+  
+  // Relations
+  call       Call     @relation(fields: [call_id], references: [id], onDelete: Cascade)
+  
+  @@map("call_transcripts")
+}
